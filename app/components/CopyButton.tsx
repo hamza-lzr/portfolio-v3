@@ -3,7 +3,17 @@
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 
-export function CopyButton({ value, label, copiedLabel }: { value: string; label: string; copiedLabel: string }) {
+export function CopyButton({
+  value,
+  label,
+  copiedLabel,
+  className = "btn btn-ghost btn-sm",
+}: {
+  value: string;
+  label: string;
+  copiedLabel: string;
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -13,7 +23,7 @@ export function CopyButton({ value, label, copiedLabel }: { value: string; label
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-sm"
+      className={className}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { HomePage } from "../components/HomePage";
+import { V3Home } from "../v3/V3Home";
 import { ogImage } from "../lib/og";
 
 const title = "Hamza Lazaar — Ingénieur logiciel | Java, React & SQL";
@@ -35,5 +35,5 @@ export const dynamicParams = false;
 export default async function Page({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (lang !== "fr") notFound();
-  return <HomePage lang="fr" />;
+  return <V3Home lang="fr" />;
 }

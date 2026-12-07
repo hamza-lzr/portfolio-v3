@@ -17,7 +17,7 @@ export function Footer({ lang, content }: { lang: Language; content: PortfolioCo
           <p className="footer-role">{content.footer.role}</p>
         </div>
         <p className="meta-strip">
-          <span>v2.0</span>
+          <span>v3.0</span>
           <span>© {new Date().getFullYear()}</span>
           <span>{t.built}</span>
         </p>
