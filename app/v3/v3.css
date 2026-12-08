@@ -1069,3 +1069,8 @@ html:has(.v3-sheet[open]) {
     display: inline-flex;
   }
 }
+
+/* The plates answer clicks and hovers: a printer's crosshair over the art. */
+.v3-art canvas {
+  cursor: crosshair;
+}

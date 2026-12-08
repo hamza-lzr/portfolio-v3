@@ -19,15 +19,132 @@ const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 const ctx = (p: P5) => p.drawingContext as CanvasRenderingContext2D;
 const inside = (p: P5) => p.mouseX > 0 && p.mouseY > 0 && p.mouseX < p.width && p.mouseY < p.height;
 
+const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const easeOut = (u: number) => 1 - Math.pow(1 - clamp(u), 3);
+/** Touch-first devices read "Tap" where pointers read "Click". */
+const touchFirst = () => window.matchMedia("(hover: none)").matches;
+
+/** Paper grain, a little larger than the plate so it can shift every frame and feel printed, not pasted on. */
 function grainFor(p: P5, w: number, h: number, amount = 8) {
-  const g = p.createGraphics(w, h);
+  const g = p.createGraphics(w + 64, h + 64);
   g.pixelDensity(1);
   g.noStroke();
-  for (let i = 0; i < (w * h) / 70; i++) {
+  for (let i = 0; i < ((w + 64) * (h + 64)) / 70; i++) {
     g.fill(255, p.random(0.3, 1) * amount);
-    g.rect(p.random(w), p.random(h), 1, 1);
+    g.rect(p.random(w + 64), p.random(h + 64), 1, 1);
   }
   return g;
+}
+
+function drawGrain(p: P5, g: P5.Graphics, env: SketchEnv) {
+  const f = env.reduce ? 0 : p.frameCount;
+  p.image(g, -((f * 37) % 64), -((f * 53) % 64));
+}
+
+/** Frame timing per sketch: the ink spread switches itself off on machines that cannot keep up. */
+const budget = new WeakMap<P5, { sum: number; n: number; off: boolean }>();
+
+/** Ink spread: a soft, screened copy of the frame laid over itself, like ink soaking into the paper. */
+function bleed(p: P5, amount = 0.2, radius = 1.6) {
+  const g = ctx(p);
+  if (!("filter" in g)) return;
+  const b = budget.get(p) ?? { sum: 0, n: 0, off: false };
+  budget.set(p, b);
+  if (b.off) return;
+  // Skip the first frames (and the long gap after a pause), then judge the average of the next 90.
+  if (p.frameCount > 10 && p.deltaTime < 200 && b.n < 90) {
+    b.sum += p.deltaTime;
+    if (++b.n === 90 && b.sum / b.n > 24) b.off = true;
+  }
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.filter = `blur(${radius * p.pixelDensity()}px)`;
+  g.globalCompositeOperation = "screen";
+  g.globalAlpha = amount;
+  g.drawImage(g.canvas, 0, 0);
+  g.restore();
+}
+
+/**
+ * Prints a plate the first time it scrolls into view: a grey pass rolls across the paper, then the two-ink
+ * pass follows off register and settles into place. Until then the plate is blank paper.
+ * Returns a function to call at the very end of draw().
+ */
+function press(p: P5, host: HTMLElement, env: SketchEnv, paper: string) {
+  let start = env.reduce ? -1 : 0;
+  let buf: HTMLCanvasElement | null = null;
+  const duration = 1700;
+  return () => {
+    if (start < 0) return;
+    const g = ctx(p), c = g.canvas, w = c.width, h = c.height, d = p.pixelDensity();
+    if (start === 0) {
+      const r = host.getBoundingClientRect();
+      if (r.top < innerHeight * 0.8 && r.bottom > innerHeight * 0.1) start = performance.now();
+      else {
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.fillStyle = paper;
+        g.fillRect(0, 0, w, h);
+        g.restore();
+        return;
+      }
+    }
+    const t = (performance.now() - start) / duration;
+    if (t >= 1) {
+      start = -1;
+      return;
+    }
+    if (!buf || buf.width !== w || buf.height !== h) {
+      buf = document.createElement("canvas");
+      buf.width = w;
+      buf.height = h;
+    }
+    const b = buf.getContext("2d")!;
+    b.clearRect(0, 0, w, h);
+    b.drawImage(c, 0, 0);
+    const grey = easeOut(t / 0.5), inks = easeOut((t - 0.28) / 0.72);
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = paper;
+    g.fillRect(0, 0, w, h);
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, w * grey, h);
+    g.clip();
+    if ("filter" in g) g.filter = "grayscale(1) brightness(1.1)";
+    g.globalAlpha = 0.9;
+    g.drawImage(buf, 0, 0);
+    g.restore();
+    if (inks > 0) {
+      const off = (1 - inks) * 12 * d;
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, w * inks, h);
+      g.clip();
+      g.globalAlpha = Math.min(1, inks * 1.5);
+      g.drawImage(buf, off, off * 0.5);
+      g.restore();
+    }
+    // The two rollers: paper white for the grey pass, red for the ink pass.
+    g.fillStyle = `rgba(236,236,236,${0.5 * (1 - grey)})`;
+    g.fillRect(w * grey - d, 0, d, h);
+    if (inks > 0) {
+      g.fillStyle = `rgba(255,59,48,${0.85 * (1 - inks)})`;
+      g.fillRect(w * inks - d, 0, d, h);
+    }
+    g.restore();
+  };
+}
+
+/** The small instruction printed in a plate's corner; hidden when motion is reduced (the plate is still). */
+function hint(p: P5, env: SketchEnv, s: string, x: number, y: number, align: "left" | "center" | "right" = "right") {
+  if (env.reduce) return;
+  p.noStroke();
+  p.fill(255, 59, 48, 200);
+  const w = (p.textFont(env.sans), p.textSize(13), p.textWidth(s));
+  const dotX = align === "right" ? x - w - 10 : align === "center" ? x - w / 2 - 10 : x;
+  p.circle(dotX, y - 4.5, 5);
+  label(p, env, s, align === "left" ? x + 10 : x, y, align);
 }
 
 function label(p: P5, env: SketchEnv, s: string, x: number, y: number, align: "left" | "center" | "right" = "left") {
@@ -47,10 +164,14 @@ function setup(p: P5, host: HTMLElement, env: SketchEnv) {
   return { W: w, H: h };
 }
 
-/* HERO: the name in two ink passes (grey, then red) over a printed candle tape. */
+/*
+ * HERO: the name in two ink passes (grey, then red) over a printed candle tape.
+ * Scrolling away pours the name into the tape, so it becomes market data; scrolling back rebuilds it.
+ * Fast scrolling pulls the red pass off register.
+ */
 const hero: Sketch = (p, host, env) => {
-  type Dot = { x: number; y: number; tx: number; ty: number; vx: number; vy: number; red: boolean; delay: number; stray?: boolean };
-  let W = 0, H = 0, dot = 4, cw = 9, t = 0, price = 0;
+  type Dot = { x: number; y: number; tx: number; ty: number; vx: number; vy: number; red: boolean; delay: number; u: number; j: number; stray?: boolean };
+  let W = 0, H = 0, dot = 4, cw = 9, t = 0, price = 0, nameBottom = 0, lastY = 0, vel = 0;
   let pts: Dot[] = [];
   const candles: { o: number; c: number; h: number; l: number }[] = [];
   let grain: P5.Graphics, nameTop = 0, nameH = 0, tape = { y: 0, h: 0 };
@@ -76,7 +197,7 @@ const hero: Sketch = (p, host, env) => {
     g.fillStyle = "#000";
     let size = 0;
     nameTop = Infinity;
-    let nameBottom = 0;
+    nameBottom = 0;
     for (const line of section.querySelectorAll<HTMLElement>("[data-name-line]")) {
       const r = line.getBoundingClientRect(), cs = getComputedStyle(line);
       size = parseFloat(cs.fontSize);
@@ -98,18 +219,20 @@ const hero: Sketch = (p, host, env) => {
     p.shuffle(cand, true);
     pts = cand.slice(0, W < 640 ? 1500 : 3400).map(([x, y], i) => {
       const red = i % 2 === 0, tx = x + (red ? 2.5 : 0), ty = y + (red ? 1.5 : 0);
+      const u = p.random(), j = p.random(-3, 3);
       return env.reduce
-        ? { x: tx, y: ty, tx, ty, vx: 0, vy: 0, red, delay: 0 }
-        : { x: tx - 14, y: ty + p.random(-4, 4), tx, ty, vx: 0, vy: 0, red, delay: (tx / W) * 55 + (red ? 40 : 0) };
+        ? { x: tx, y: ty, tx, ty, vx: 0, vy: 0, red, delay: 0, u, j }
+        : { x: tx - 14, y: ty + p.random(-4, 4), tx, ty, vx: 0, vy: 0, red, delay: (tx / W) * 55 + (red ? 40 : 0), u, j };
     });
     const skyTop = Math.max(0, nameTop - nameH * 1.6);
     for (let i = 0; i < (W < 640 ? 50 : 120); i++) {
       const x = p.random(W), y = p.random(skyTop, nameTop + nameH * 0.6);
-      pts.push({ x, y, tx: x, ty: y, vx: 0, vy: 0, red: i % 2 === 0, delay: 0, stray: true });
+      pts.push({ x, y, tx: x, ty: y, vx: 0, vy: 0, red: i % 2 === 0, delay: 0, u: p.random(), j: p.random(-3, 3), stray: true });
     }
     grain = grainFor(p, W, H, 10);
     cw = W < 640 ? 7 : 9;
     for (let i = 0; i < Math.ceil(W / cw) + 2; i++) next();
+    lastY = window.scrollY;
     section.dataset.live = "true";
   };
 
@@ -144,7 +267,12 @@ const hero: Sketch = (p, host, env) => {
     candles.forEach((k, i) => p.vertex(x0 + i * cw + cw / 2, y(k.c)));
     p.endShape();
 
-    const breath = 0.08 + 1.2 * Math.pow(Math.max(0, Math.sin(fr * 0.011)), 10), reach = W < 640 ? 70 : 100;
+    // How far the page has scrolled past the name (0..1), and how fast it is moving.
+    const sy = window.scrollY, pour = env.reduce ? 0 : clamp(sy / Math.max(1, nameBottom * 0.95));
+    vel = vel * 0.85 + (sy - lastY) * 0.15;
+    lastY = sy;
+    const close = (x: number) => y(candles[Math.max(0, Math.min(candles.length - 1, Math.floor((x - x0) / cw)))].c);
+    const breath = (0.08 + 1.2 * Math.pow(Math.max(0, Math.sin(fr * 0.011)), 10)) * (1 - pour), reach = W < 640 ? 70 : 100;
     if (!env.reduce) {
       for (const q of pts) {
         if (fr < q.delay) continue;
@@ -157,7 +285,10 @@ const hero: Sketch = (p, host, env) => {
           if (q.ty < nameTop - nameH * 1.6) q.ty += nameH * 2;
           if (q.ty > nameTop + nameH * 0.6) q.ty -= nameH * 2;
         }
-        let fx = (q.tx - q.x) * 0.03, fy = (q.ty - q.y) * 0.03;
+        // Each dot leaves for the close line at its own moment, so the name pours rather than drops.
+        const fall = easeOut(pour * 1.6 - q.u * 0.6), ty = fall > 0 ? q.ty + (close(q.tx) + q.j - q.ty) * fall : q.ty;
+        const spring = 0.03 + 0.05 * fall;
+        let fx = (q.tx - q.x) * spring, fy = (ty - q.y) * spring;
         const a = p.noise(q.x * 0.004, q.y * 0.004, fr * 0.004) * p.TWO_PI * 2;
         fx += Math.cos(a) * breath;
         fy += Math.sin(a) * breath;
@@ -174,13 +305,15 @@ const hero: Sketch = (p, host, env) => {
       }
     }
     p.noStroke();
-    const ox = env.reduce ? 1.5 : 2.5 * Math.sin(fr * 0.01), oy = env.reduce ? 1 : 1.5 * Math.cos(fr * 0.013);
+    const pull = clamp(vel * 0.35, -9, 9);
+    const ox = env.reduce ? 1.5 : 2.5 * Math.sin(fr * 0.01) + pull * 0.4, oy = env.reduce ? 1 : 1.5 * Math.cos(fr * 0.013) + pull;
     p.fill(INK.grey);
     for (const q of pts) if (!q.red && fr >= q.delay) p.circle(q.x, q.y, q.stray ? dot * 0.55 : dot);
     p.fill(INK.red);
     for (const q of pts) if (q.red && fr >= q.delay) p.circle(q.x + ox, q.y + oy, q.stray ? dot * 0.55 : dot);
     p.blendMode(p.BLEND);
-    p.image(grain, 0, 0);
+    bleed(p, 0.22, 1.8);
+    drawGrain(p, grain, env);
     if (p.mouseY > top && p.mouseY < bot && inside(p)) {
       p.stroke(236, 236, 236, 110);
       p.strokeWeight(1);
@@ -192,11 +325,19 @@ const hero: Sketch = (p, host, env) => {
   };
 };
 
-/* MANAR: an order book in dots. Asks rise to the right, bids fall to the left, best prices in red. */
+/*
+ * MANAR: an order book in dots. Asks rise to the right, bids fall to the left, best prices in red.
+ * A click places a resting order at that price level; a trade comes out from the mid and fills it.
+ */
 const orderBook: Sketch = (p, host, env) => {
-  let W = 0, H = 0, rows = 0, gap = 7, grain: P5.Graphics;
-  let trades: { side: number; x: number; life: number }[] = [];
+  type Order = { side: number; d: number; k: number; age: number; rest: number };
+  let W = 0, H = 0, rows = 0, gap = 7, midRow = 0, grain: P5.Graphics;
+  let trades: { side: number; x: number; life: number }[] = [], orders: Order[] = [], fills: { x: number; y: number; r: number }[] = [];
+  const top = 30;
   const t = env.lang === "fr" ? { asks: "Offres", bids: "Demandes" } : { asks: "Asks", bids: "Bids" };
+  const tap = touchFirst();
+  const how = env.lang === "fr" ? `${tap ? "Touchez" : "Cliquez"} pour passer un ordre` : `${tap ? "Tap" : "Click"} to place an order`;
+  const finish = press(p, host, env, INK.plate);
   p.setup = () => {
     ({ W, H } = setup(p, host, env));
     gap = W < 500 ? 6 : 7;
@@ -204,10 +345,18 @@ const orderBook: Sketch = (p, host, env) => {
     grain = grainFor(p, W, H);
     p.rectMode(p.CENTER);
   };
+  p.mousePressed = () => {
+    if (env.reduce || !inside(p)) return;
+    const r = Math.round((p.mouseY - top) / gap);
+    if (r <= 0 || r >= rows || r === midRow) return;
+    const side = r < midRow ? 1 : -1;
+    orders.push({ side, d: Math.abs(r - midRow), k: Math.max(0, Math.round((Math.abs(p.mouseX - W / 2) - 12) / gap)), age: 0, rest: 50 + p.random(40) });
+    if (orders.length > 12) orders.shift();
+  };
   p.draw = () => {
     p.background(INK.plate);
-    const time = p.frameCount * 0.005, mid = W / 2, top = 30, max = Math.floor((W / 2 - 22) / gap);
-    const midRow = Math.round(rows / 2 + (p.noise(99, time * 0.5) - 0.5) * rows * 0.16);
+    const time = p.frameCount * 0.005, mid = W / 2, max = Math.floor((W / 2 - 22) / gap);
+    midRow = Math.round(rows / 2 + (p.noise(99, time * 0.5) - 0.5) * rows * 0.16);
     const hoverRow = inside(p) ? Math.round((p.mouseY - top) / gap) : -99;
     p.noStroke();
     for (let r = 0; r < rows; r++) {
@@ -238,21 +387,67 @@ const orderBook: Sketch = (p, host, env) => {
       p.circle(mid + tr.side * (12 + tr.x), midY, 5);
     }
     trades = trades.filter(tr => tr.life > 0);
+    // Resting orders ride with the book; after a while a trade leaves the mid and fills them.
+    for (const o of orders) {
+      o.age++;
+      const ox = mid + o.side * (12 + o.k * gap), oy = midY - o.side * o.d * gap;
+      const u = clamp((o.age - o.rest) / 24);
+      p.noFill();
+      p.stroke(255, 59, 48, 255 * (1 - u * 0.6));
+      p.strokeWeight(1.4);
+      p.rect(ox, oy, gap * 1.7, gap * 1.7);
+      p.line(mid, oy, ox - o.side * gap, oy);
+      p.noStroke();
+      p.fill(INK.red);
+      p.rect(ox, oy, gap * 0.8, gap * 0.8);
+      if (u > 0) {
+        p.fill(INK.paper);
+        p.circle(p.lerp(mid, ox, easeOut(u)), p.lerp(midY, oy, easeOut(u)), 5);
+      }
+      if (u >= 1) fills.push({ x: ox, y: oy, r: 0 });
+    }
+    orders = orders.filter(o => o.age < o.rest + 24);
+    p.noFill();
+    for (const f of fills) {
+      f.r += 1.4;
+      p.stroke(255, 59, 48, 255 * (1 - f.r / 30));
+      p.strokeWeight(1.5);
+      p.circle(f.x, f.y, f.r * 2);
+    }
+    fills = fills.filter(f => f.r < 30);
+    p.noStroke();
     p.fill(INK.red);
     p.circle(mid, midY, 8);
     label(p, env, t.asks, W - 16, top + 10, "right");
     label(p, env, t.bids, 16, H - 14);
-    p.image(grain, 0, 0);
+    hint(p, env, how, W - 16, H - 14);
+    bleed(p);
+    drawGrain(p, grain, env);
+    finish();
   };
 };
 
-/* MAALOUMATI: rules recovered from the Java EE tangle, rebuilt as ordered flows on the same Oracle base. */
+/*
+ * MAALOUMATI: rules recovered from the Java EE tangle, rebuilt as ordered flows on the same Oracle base.
+ * Hovering (or tapping) a lane follows it: its path from the tangle is traced and its flow comes forward.
+ */
 const migration: Sketch = (p, host, env) => {
   type Strand = { x: number; y: number; h: [number, number][]; max: number; life: number; o: number };
   type Item = { x: number; y: number; lane: number; red: boolean; passed: boolean; len: number };
   let W = 0, H = 0, gate = 0, dbTop = 0, rad = 0, grain: P5.Graphics, c = { x: 0, y: 0 };
   let lanes: number[] = [], moving: Item[] = [];
   const legacy: Strand[] = [];
+  let picked = -1;
+  const tap = touchFirst();
+  const how = env.lang === "fr"
+    ? `${tap ? "Touchez" : "Survolez"} une voie pour la suivre`
+    : `${tap ? "Tap" : "Hover"} a lane to follow it`;
+  const finish = press(p, host, env, INK.plate);
+  const laneAt = (y: number) => {
+    let best = -1, bd = 14;
+    lanes.forEach((ly, i) => { if (Math.abs(ly - y) < bd) { bd = Math.abs(ly - y); best = i; } });
+    return best;
+  };
   const t = env.lang === "fr"
     ? { legacy: "Java EE", next: "Spring Boot · React", rules: "Règles retrouvées", db: "Oracle, conservée telle quelle" }
     : { legacy: "Java EE", next: "Spring Boot · React", rules: "Recovered rules", db: "Oracle, kept as is" };
@@ -286,12 +481,29 @@ const migration: Sketch = (p, host, env) => {
       }
     }
   };
+  p.mousePressed = () => {
+    if (env.reduce || !inside(p) || !tap) return;
+    const l = laneAt(p.mouseY);
+    picked = l === picked ? -1 : l;
+  };
   p.draw = () => {
     p.background(INK.plate);
     const fr = p.frameCount;
-    p.stroke(185, 189, 198, 22);
+    const focus = env.reduce ? -1 : tap ? picked : inside(p) && p.mouseX > gate * 0.6 ? laneAt(p.mouseY) : -1;
     p.strokeWeight(1);
-    for (const y of lanes) p.line(gate, y, W - 16, y);
+    lanes.forEach((y, i) => {
+      if (i === focus) p.stroke(255, 59, 48, 150);
+      else p.stroke(185, 189, 198, focus >= 0 ? 12 : 22);
+      p.line(gate, y, W - 16, y);
+    });
+    if (focus >= 0) {
+      // The lane's way out of the tangle, traced in red.
+      p.noFill();
+      p.stroke(255, 59, 48, 120);
+      ctx(p).setLineDash([3, 4]);
+      p.bezier(c.x, c.y, c.x + rad * 1.2, c.y, gate - 50, lanes[focus], gate, lanes[focus]);
+      ctx(p).setLineDash([]);
+    }
     p.noFill();
     for (const q of legacy) {
       if (!env.reduce) {
@@ -309,7 +521,8 @@ const migration: Sketch = (p, host, env) => {
       p.endShape();
     }
     if (!env.reduce && fr % 2 === 0) {
-      const s = p.random(legacy) as Strand, lane = p.random() < 0.2 ? 0 : 1 + Math.floor(p.random(lanes.length - 1));
+      const s = p.random(legacy) as Strand;
+      const lane = focus >= 0 && p.random() < 0.55 ? focus : p.random() < 0.2 ? 0 : 1 + Math.floor(p.random(lanes.length - 1));
       moving.push({ x: s.x, y: s.y, lane, red: lane === 0, passed: false, len: p.random(4, 14) });
     }
     p.noStroke();
@@ -324,8 +537,16 @@ const migration: Sketch = (p, host, env) => {
           m.y += (lanes[m.lane] - m.y) * 0.25;
         }
       }
-      if (m.passed) { p.fill(m.red ? INK.red : INK.paper); p.rect(m.x - m.len / 2, m.y - 1, m.len, 2); }
-      else { p.fill(m.red ? "rgba(255,59,48,.85)" : "rgba(236,236,236,.6)"); p.circle(m.x, m.y, 2.4); }
+      const dim = focus >= 0 && m.lane !== focus ? 0.3 : 1, hot = m.lane === focus;
+      if (m.passed) {
+        if (m.red || hot) p.fill(255, 59, 48, 255 * dim);
+        else p.fill(236, 236, 236, 255 * dim);
+        p.rect(m.x - m.len / 2, m.y - (hot ? 1.5 : 1), m.len, hot ? 3 : 2);
+      } else {
+        if (m.red || hot) p.fill(255, 59, 48, 215 * dim);
+        else p.fill(236, 236, 236, 150 * dim);
+        p.circle(m.x, m.y, hot ? 3.2 : 2.4);
+      }
     }
     moving = moving.filter(m => m.x < W - 18);
     p.stroke(255, 59, 48, 160);
@@ -346,11 +567,18 @@ const migration: Sketch = (p, host, env) => {
     label(p, env, t.next, W - 18, H * 0.09, "right");
     label(p, env, t.rules, gate + 10, lanes[0] - 9);
     label(p, env, t.db, 18, H - 14);
-    p.image(grain, 0, 0);
+    if (W > 420) hint(p, env, how, W - 16, H - 14);
+    else hint(p, env, how, W - 16, H * 0.78 - 8);
+    bleed(p);
+    drawGrain(p, grain, env);
+    finish();
   };
 };
 
-/* AIRPORT BADGES: badge holders orbit access rings; red temporary passes fade out and drift away. */
+/*
+ * AIRPORT BADGES: badge holders orbit access rings; red temporary passes fade out and drift away.
+ * A click issues a temporary pass on the nearest ring.
+ */
 const access: Sketch = (p, host, env) => {
   type Badge = { k: number; rr: number; a: number; w: number; temp: boolean; life: number };
   let W = 0, H = 0, cx = 0, cy = 0, R = 0, grain: P5.Graphics;
@@ -360,6 +588,10 @@ const access: Sketch = (p, host, env) => {
   const spawn = (k = 3): Badge => ({ k, rr: ringR(k), a: p.random(p.TWO_PI), w: p.random(0.002, 0.005) * (4 - k * 0.6) * (p.random() < 0.5 ? 1 : -1), temp: p.random() < 0.22, life: p.random(300, 800) });
   const names = env.lang === "fr" ? ["Côté piste", "Zone réservée", "Côté ville", "Public"] : ["Airside", "Restricted", "Landside", "Public"];
   const note = env.lang === "fr" ? "Rouge : accès temporaires" : "Red: temporary passes";
+  const tap = touchFirst();
+  const how = env.lang === "fr" ? `${tap ? "Touchez" : "Cliquez"} pour émettre un accès` : `${tap ? "Tap" : "Click"} to issue a pass`;
+  const finish = press(p, host, env, INK.plate);
+  let issued: { x: number; y: number; r: number }[] = [];
   p.setup = () => {
     ({ W, H } = setup(p, host, env));
     grain = grainFor(p, W, H);
@@ -367,6 +599,17 @@ const access: Sketch = (p, host, env) => {
     cy = H * 0.5;
     R = Math.min(W * 0.44, (H * 0.44) / sq);
     for (let i = 0; i < (W < 500 ? 90 : 150); i++) badges.push(spawn(Math.floor(p.random(4))));
+  };
+  p.mousePressed = () => {
+    if (env.reduce || !inside(p)) return;
+    const dx = p.mouseX - cx, dy = (p.mouseY - cy) / sq, dist = Math.hypot(dx, dy);
+    let k = 0;
+    for (let i = 1; i < 4; i++) if (Math.abs(ringR(i) - dist) < Math.abs(ringR(k) - dist)) k = i;
+    const a = Math.atan2(dy, dx);
+    // Newest pass on top; the oldest issued ones make room so the plate never crowds.
+    badges.push({ k, rr: dist, a, w: 0.004 * (4 - k * 0.6) * (p.random() < 0.5 ? 1 : -1), temp: true, life: 320 });
+    if (badges.length > 190) badges.splice(badges.findIndex(b => b.temp), 1);
+    issued.push({ x: cx + Math.cos(a) * ringR(k), y: cy + Math.sin(a) * ringR(k) * sq, r: 0 });
   };
   p.draw = () => {
     p.background(INK.plate);
@@ -415,14 +658,29 @@ const access: Sketch = (p, host, env) => {
     p.fill(INK.red);
     p.circle(cx, cy, 6);
     names.forEach((s, k) => { const y = cy - ringR(k) * sq - 6; if (y > 16) label(p, env, s, cx, y, "center"); });
+    p.noFill();
+    for (const s of issued) {
+      s.r += 1.2;
+      p.stroke(255, 59, 48, 255 * (1 - s.r / 34));
+      p.strokeWeight(1.5);
+      p.ellipse(s.x, s.y, s.r * 2, s.r * 2 * sq);
+    }
+    issued = issued.filter(s => s.r < 34);
     label(p, env, note, 18, H - 16);
-    p.image(grain, 0, 0);
+    if (W > 420) hint(p, env, how, W - 16, H - 16);
+    else hint(p, env, how, W - 16, 22);
+    bleed(p);
+    drawGrain(p, grain, env);
+    finish();
   };
 };
 
-/* CLIENT PORTAL: requests pass a red token check, then move from submitted to in review to done. */
+/*
+ * CLIENT PORTAL: requests pass a red token check, then move from submitted to in review to done.
+ * A click submits a request from that spot; it goes through the same check and queue.
+ */
 const lifecycle: Sketch = (p, host, env) => {
-  type Req = { x: number; y: number; st?: number; sp?: number; done?: boolean };
+  type Req = { x: number; y: number; st?: number; sp?: number; done?: boolean; mine?: boolean };
   let W = 0, H = 0, gateX = 0, gy = 0, base = 0, sp = 11, flash = 0, grain: P5.Graphics;
   let colX: number[] = [], flow: Req[] = [];
   const cols: Req[][] = [[], [], []], cloud: { ox: number; oy: number; ph: number }[] = [];
@@ -430,6 +688,10 @@ const lifecycle: Sketch = (p, host, env) => {
   const t = env.lang === "fr"
     ? { cols: ["Soumise", "En revue", "Traitée"], clients: "Clients" }
     : { cols: ["Submitted", "In review", "Done"], clients: "Clients" };
+  const tap = touchFirst();
+  const how = env.lang === "fr" ? `${tap ? "Touchez" : "Cliquez"} pour soumettre une demande` : `${tap ? "Tap" : "Click"} to submit a request`;
+  const finish = press(p, host, env, INK.plate);
+  let sent: { x: number; y: number; r: number }[] = [];
   const slot = (k: number, i: number) => ({ x: colX[k] + ((i % per) - (per - 1) / 2) * sp, y: base - Math.floor(i / per) * sp });
   p.setup = () => {
     ({ W, H } = setup(p, host, env));
@@ -444,6 +706,11 @@ const lifecycle: Sketch = (p, host, env) => {
       const a = p.random(p.TWO_PI), r = Math.min(W * 0.1, H * 0.22) * Math.sqrt(p.random());
       cloud.push({ ox: W * 0.12 + Math.cos(a) * r, oy: gy + Math.sin(a) * r * 1.3, ph: p.random(10) });
     }
+  };
+  p.mousePressed = () => {
+    if (env.reduce || !inside(p)) return;
+    flow.push({ x: p.mouseX, y: p.mouseY, st: 0, sp: 1.4, mine: true });
+    sent.push({ x: p.mouseX, y: p.mouseY, r: 0 });
   };
   p.draw = () => {
     p.background(INK.plate);
@@ -468,18 +735,27 @@ const lifecycle: Sketch = (p, host, env) => {
     }
     for (const f of flow) {
       if (f.st === 0) {
-        f.x += (gateX - f.x) * 0.035 * (f.sp ?? 1) + 0.5;
-        f.y += (gy - f.y) * 0.06;
-        if (f.x > gateX - 2) { f.st = 1; flash = 1; }
+        // Every request, wherever it starts, goes through the token check first.
+        f.x += (gateX - f.x) * 0.035 * (f.sp ?? 1) + Math.sign(gateX - f.x) * 0.5;
+        f.y += (gy - f.y) * 0.06 * (f.sp ?? 1);
+        if (Math.abs(f.x - gateX) < 3 && Math.abs(f.y - gy) < 8) { f.st = 1; flash = 1; }
       } else {
         const s = slot(0, cols[0].length);
         f.x += (s.x - f.x) * 0.07;
         f.y += (s.y - f.y) * 0.07;
         if (Math.hypot(s.x - f.x, s.y - f.y) < 2) { cols[0].push(f); f.done = true; }
       }
+      p.noStroke();
       p.fill(f.st ? INK.red : INK.paper);
-      p.circle(f.x, f.y, 5);
+      p.circle(f.x, f.y, f.mine ? 7 : 5);
+      if (f.mine) {
+        p.noFill();
+        p.stroke(255, 59, 48, 160);
+        p.strokeWeight(1);
+        p.circle(f.x, f.y, 14);
+      }
     }
+    p.noStroke();
     flow = flow.filter(f => !f.done);
     const size = sp * 0.62;
     cols.forEach((col, k) => col.forEach((q, i) => {
@@ -501,13 +777,27 @@ const lifecycle: Sketch = (p, host, env) => {
     label(p, env, "JWT", gateX, gy + 40, "center");
     t.cols.forEach((s, k) => label(p, env, s, colX[k], base + 30, "center"));
     label(p, env, t.clients, W * 0.12, H * 0.12, "center");
-    p.image(grain, 0, 0);
+    p.noFill();
+    for (const s of sent) {
+      s.r += 1.3;
+      p.stroke(255, 59, 48, 255 * (1 - s.r / 26));
+      p.strokeWeight(1.5);
+      p.circle(s.x, s.y, s.r * 2);
+    }
+    sent = sent.filter(s => s.r < 26);
+    hint(p, env, how, W - 16, H * 0.12);
+    bleed(p);
+    drawGrain(p, grain, env);
+    finish();
   };
 };
 
-/* EXPERIENCE: a seismograph of the career at true time scale; the current role in red. */
+/*
+ * EXPERIENCE: a seismograph of the career at true time scale; the current role in red.
+ * A pen writes it as the section scrolls into view (and backs up if you scroll back), red arriving last.
+ */
 const seismograph: Sketch = (p, host, env) => {
-  let W = 0, H = 0, grain: P5.Graphics;
+  let W = 0, H = 0, grain: P5.Graphics, pen = env.reduce ? 1 : 0;
   const { roles, experience } = v3Copy[env.lang];
   const current = roles.find(r => r.current)!;
   const amp = (m: number) => {
@@ -527,6 +817,17 @@ const seismograph: Sketch = (p, host, env) => {
   p.draw = () => {
     p.background(INK.bg);
     const time = p.frameCount * 0.02, L = 8, Rr = W - 8, base = H * 0.55, X = (m: number) => p.map(m, 0, TIMELINE_END, L, Rr);
+    if (!env.reduce) {
+      const r = host.getBoundingClientRect();
+      pen += (clamp((innerHeight * 0.92 - r.top) / (innerHeight * 0.6)) - pen) * 0.08;
+      if (pen > 0.998) pen = 1;
+    }
+    const penX = L + pen * (Rr - L);
+    const wave = (x: number) => {
+      const m = p.map(x, L, Rr, 0, TIMELINE_END);
+      const n = (p.noise(x * 0.06, time) - 0.5) * 2 + (p.noise(x * 0.3, time * 2) - 0.5) * 0.8;
+      return base + n * amp(m) * H * 0.42;
+    };
     p.stroke(236, 236, 236, 28);
     p.strokeWeight(1);
     p.line(L, base, Rr, base);
@@ -541,16 +842,30 @@ const seismograph: Sketch = (p, host, env) => {
       p.strokeWeight(now ? 1.6 : 1);
       p.stroke(now ? INK.red : "rgba(236,236,236,.8)");
       p.beginShape();
-      for (let x = L; x <= Rr; x += 1.5) {
+      for (let x = L; x <= Math.min(Rr, penX); x += 1.5) {
         const m = p.map(x, L, Rr, 0, TIMELINE_END);
         if ((m >= current.start) !== now) continue;
-        const n = (p.noise(x * 0.06, time) - 0.5) * 2 + (p.noise(x * 0.3, time * 2) - 0.5) * 0.8;
-        p.vertex(x, base + n * amp(m) * H * 0.42);
+        p.vertex(x, wave(x));
       }
       p.endShape();
     }
-    for (const r of roles) label(p, env, r.short, X((r.start + Math.min(r.end, TIMELINE_END)) / 2), H * 0.1, "center");
-    if (env.reduce || Math.floor(p.frameCount / 30) % 2) { p.noStroke(); p.fill(INK.red); p.circle(Rr - 2, base, 7); }
+    // Each company is named once the pen reaches it.
+    for (const r of roles) if (penX >= X(r.start)) label(p, env, r.short, X((r.start + Math.min(r.end, TIMELINE_END)) / 2), H * 0.1, "center");
+    if (pen < 1) {
+      const py = wave(penX), red = p.map(penX, L, Rr, 0, TIMELINE_END) >= current.start;
+      p.stroke(236, 236, 236, 60);
+      p.strokeWeight(1);
+      p.line(penX, H * 0.14, penX, H - 30);
+      p.noStroke();
+      p.fill(red ? INK.red : INK.paper);
+      p.circle(penX, py, 6);
+      p.fill(255, 59, 48, 70);
+      p.circle(penX, py, 14);
+    } else if (env.reduce || Math.floor(p.frameCount / 30) % 2) {
+      p.noStroke();
+      p.fill(INK.red);
+      p.circle(Rr - 2, base, 7);
+    }
     if (inside(p)) {
       const m = Math.floor(p.map(p.mouseX, L, Rr, 0, TIMELINE_END));
       if (m >= 0 && m < TIMELINE_END) {
@@ -560,7 +875,7 @@ const seismograph: Sketch = (p, host, env) => {
         label(p, env, `${experience.months[m % 12]} ${2025 + Math.floor(m / 12)}`, Math.min(p.mouseX + 6, W - 80), H * 0.2);
       }
     }
-    p.image(grain, 0, 0);
+    drawGrain(p, grain, env);
   };
 };
 
@@ -576,6 +891,7 @@ const schema: Sketch = (p, host, env) => {
   const E = [[0, 1], [0, 2], [1, 2], [3, 2], [3, 4], [3, 5], [3, 6], [3, 8], [7, 4], [7, 5], [7, 8], [7, 9], [7, 6], [10, 9], [10, 5], [10, 4], [10, 12], [5, 11]];
   const flow = E.flatMap((_, k) => [0, 0.5].map(o => ({ e: k, t: (o + k * 0.13) % 1, sp: 0.003 + (k % 3) * 0.0015 })));
   const cells = () => host.closest("section")?.querySelectorAll<HTMLElement>("[data-col]") ?? [];
+  const finish = press(p, host, env, INK.plate);
   const focus = (i: number) => {
     if (i === focused) return;
     focused = i;
@@ -631,7 +947,9 @@ const schema: Sketch = (p, host, env) => {
       p.fill(n.proj >= 0 ? (isF ? INK.paper : INK.bg) : l ? "#ffb3ad" : INK.paper);
       p.text(n.l, n.x, n.y + 1);
     }
-    p.image(grain, 0, 0);
+    bleed(p, 0.16);
+    drawGrain(p, grain, env);
+    finish();
   };
 };
 
