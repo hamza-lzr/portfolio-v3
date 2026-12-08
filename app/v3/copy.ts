@@ -31,7 +31,22 @@ export interface Role {
   current?: boolean;
 }
 
+export type SectionId = "projects" | "experience" | "stack" | "about" | "writing" | "contact";
+/** Homepage sections in page order; the header links to each and marks the one in view. */
+export const sectionIds: SectionId[] = ["projects", "experience", "stack", "about", "writing", "contact"];
+
 export interface V3Copy {
+  header: {
+    skip: string;
+    home: string;
+    sections: Record<SectionId, string>;
+    menu: string;
+    close: string;
+    langShort: string;
+    langLabel: string;
+    cv: string;
+    cvLabel: string;
+  };
   hero: { line: string; now: string; viewWork: string; contact: string };
   work: { title: string; lead: string; caseStudy: string };
   plates: Plate[];
@@ -64,6 +79,17 @@ export const ledger: [string, number[]][] = [
 export const ledgerColumns = ["Manar", "Maaloumati", "Badges", "Portal"];
 
 const en: V3Copy = {
+  header: {
+    skip: "Skip to content",
+    home: "Hamza Lazaar, home",
+    sections: { projects: "Work", experience: "Experience", stack: "Stack", about: "About", writing: "Writing", contact: "Contact" },
+    menu: "Menu",
+    close: "Close",
+    langShort: "FR",
+    langLabel: "Lire en français",
+    cv: "CV",
+    cvLabel: "Download my resume (PDF)",
+  },
   hero: {
     line: "Software engineer and techno-functional consultant in Casablanca. Java, Oracle SQL and capital markets software.",
     now: "Now: integrating Manar at Perenity Software",
@@ -156,6 +182,17 @@ const en: V3Copy = {
 };
 
 const fr: V3Copy = {
+  header: {
+    skip: "Aller au contenu",
+    home: "Hamza Lazaar, accueil",
+    sections: { projects: "Projets", experience: "Expérience", stack: "Stack", about: "À propos", writing: "Publication", contact: "Contact" },
+    menu: "Menu",
+    close: "Fermer",
+    langShort: "EN",
+    langLabel: "Read in English",
+    cv: "CV",
+    cvLabel: "Télécharger mon CV (PDF)",
+  },
   hero: {
     line: "Ingénieur logiciel et consultant technico-fonctionnel à Casablanca. Java, Oracle SQL et logiciels des marchés financiers.",
     now: "En ce moment : intégration de Manar chez Perenity Software",

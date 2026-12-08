@@ -5,7 +5,7 @@ import { CommandPalette } from "./CommandPalette";
 import { Footer } from "./Footer";
 import { HeroArt } from "./HeroArt";
 import { Horizon } from "./Horizon";
-import { Nav } from "./Nav";
+import { V3Header } from "../v3/V3Header";
 
 /**
  * Shown for any unknown URL. The language is unknown here, so the message is bilingual
@@ -14,7 +14,7 @@ import { Nav } from "./Nav";
 export function NotFoundView() {
   return (
     <div id="top">
-      <Nav lang="en" anchorBase="/" altHref="/fr" />
+      <V3Header lang="en" anchorBase="/" altHref="/fr" />
       <main id="content" tabIndex={-1}>
         <section className="lost" aria-labelledby="lost-title">
           <HeroArt compact />

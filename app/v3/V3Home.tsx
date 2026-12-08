@@ -6,9 +6,9 @@ import { publication, writingContent } from "../writing-content";
 import { CopyButton } from "../components/CopyButton";
 import { Footer } from "../components/Footer";
 import { LanguageRedirect } from "../components/LanguageRedirect";
-import { Nav } from "../components/Nav";
 import { ledger, ledgerColumns, v3Copy, type PlateId } from "./copy";
 import { Sketch } from "./Sketch";
+import { V3Header } from "./V3Header";
 import type { SketchName } from "./sketches";
 
 const plateSketch: Record<PlateId, SketchName> = { manar: "orderBook", migration: "migration", badges: "access", portal: "lifecycle" };
@@ -24,7 +24,7 @@ export function V3Home({ lang }: { lang: Language }) {
   return (
     <div id="top" className="v3">
       <LanguageRedirect lang={lang} />
-      <Nav lang={lang} anchorBase="" altHref={altHref} />
+      <V3Header lang={lang} anchorBase="" altHref={altHref} />
       <main id="content" tabIndex={-1}>
         <section className="v3-hero" aria-labelledby="hero-name">
           <Sketch name="hero" lang={lang} />
@@ -55,7 +55,7 @@ export function V3Home({ lang }: { lang: Language }) {
             <p className="v3-lead">{c.work.lead}</p>
             <div className="v3-plates">
               {c.plates.map(plate => (
-                <article className="v3-plate" key={plate.id} aria-labelledby={`plate-${plate.id}`}>
+                <article className="v3-plate" key={plate.id} id={plate.slug ? `project-${plate.slug}` : undefined} aria-labelledby={`plate-${plate.id}`}>
                   <figure className="v3-frame">
                     <div className="v3-art">
                       <Sketch name={plateSketch[plate.id]} lang={lang} />

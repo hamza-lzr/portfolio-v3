@@ -12,13 +12,13 @@ import { Contact } from "../../../components/Contact";
 import { Footer } from "../../../components/Footer";
 import { HeroArt } from "../../../components/HeroArt";
 import { HeroParallax } from "../../../components/HeroParallax";
-import { Nav } from "../../../components/Nav";
 import { ProjectDiagram } from "../../../components/ProjectDiagram";
 import { ScreenGallery } from "../../../components/ScreenGallery";
 import { badgesScreens } from "../../../work-media";
 import { Reveal } from "../../../components/Reveal";
 import { Facts } from "../../../components/Work";
 import { GithubIcon, LogoTile } from "../../../components/icons";
+import { V3Header } from "../../../v3/V3Header";
 
 type Params = { lang: string; slug: string };
 const languages: Language[] = ["en", "fr"];
@@ -74,7 +74,7 @@ export default async function WorkPage({ params }: { params: Promise<Params> }) 
 
   return (
     <div id="top">
-      <Nav lang={lang} anchorBase={home} altHref={`/${otherLang}/work/${slug}`} />
+      <V3Header lang={lang} anchorBase={home} altHref={`/${otherLang}/work/${slug}`} />
       <main id="content" tabIndex={-1}>
         <article data-accent={accentFor(slug)}>
           <header className="study-hero">
