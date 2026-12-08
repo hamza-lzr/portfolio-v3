@@ -170,7 +170,7 @@ function setup(p: P5, host: HTMLElement, env: SketchEnv) {
  * Fast scrolling pulls the red pass off register.
  */
 const hero: Sketch = (p, host, env) => {
-  type Dot = { x: number; y: number; tx: number; ty: number; vx: number; vy: number; red: boolean; delay: number; u: number; j: number; stray?: boolean };
+  type Dot = { x: number; y: number; tx: number; ty: number; vx: number; vy: number; red: boolean; delay: number; u: number; j: number; a?: number; stray?: boolean };
   let W = 0, H = 0, dot = 4, cw = 9, t = 0, price = 0, nameBottom = 0, lastY = 0, vel = 0;
   let pts: Dot[] = [];
   const candles: { o: number; c: number; h: number; l: number }[] = [];
@@ -289,6 +289,9 @@ const hero: Sketch = (p, host, env) => {
         const fall = easeOut(pour * 1.6 - q.u * 0.6), ty = fall > 0 ? q.ty + (close(q.tx) + q.j - q.ty) * fall : q.ty;
         const spring = 0.03 + 0.05 * fall;
         let fx = (q.tx - q.x) * spring, fy = (ty - q.y) * spring;
+        // Ink thins out mid-fall (where the intro text sits) and comes back once it lands on the line.
+        const span = close(q.tx) + q.j - q.ty;
+        q.a = pour > 0 && span > 1 ? 1 - 0.92 * Math.sin(Math.PI * clamp((q.y - q.ty) / span)) : 1;
         const a = p.noise(q.x * 0.004, q.y * 0.004, fr * 0.004) * p.TWO_PI * 2;
         fx += Math.cos(a) * breath;
         fy += Math.sin(a) * breath;
@@ -307,10 +310,19 @@ const hero: Sketch = (p, host, env) => {
     p.noStroke();
     const pull = clamp(vel * 0.35, -9, 9);
     const ox = env.reduce ? 1.5 : 2.5 * Math.sin(fr * 0.01) + pull * 0.4, oy = env.reduce ? 1 : 1.5 * Math.cos(fr * 0.013) + pull;
+    const fading = pour > 0;
     p.fill(INK.grey);
-    for (const q of pts) if (!q.red && fr >= q.delay) p.circle(q.x, q.y, q.stray ? dot * 0.55 : dot);
+    for (const q of pts) {
+      if (q.red || fr < q.delay) continue;
+      if (fading) p.fill(185, 189, 198, 255 * (q.a ?? 1));
+      p.circle(q.x, q.y, q.stray ? dot * 0.55 : dot);
+    }
     p.fill(INK.red);
-    for (const q of pts) if (q.red && fr >= q.delay) p.circle(q.x + ox, q.y + oy, q.stray ? dot * 0.55 : dot);
+    for (const q of pts) {
+      if (!q.red || fr < q.delay) continue;
+      if (fading) p.fill(255, 59, 48, 255 * (q.a ?? 1));
+      p.circle(q.x + ox, q.y + oy, q.stray ? dot * 0.55 : dot);
+    }
     p.blendMode(p.BLEND);
     bleed(p, 0.22, 1.8);
     drawGrain(p, grain, env);
