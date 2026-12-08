@@ -11,8 +11,8 @@ type Presentation = {
 export const workPresentation: Record<Language, Record<StudySlug, Presentation>> = {
   en: {
     'hr-migration': {
-      title: 'Maaloumati platform migration',
-      contribution: 'I recovered the calculation rules from Java EE and rebuilt overtime and travel allowances in Spring Boot and React.',
+      title: 'Maaloumati employee portal',
+      contribution: 'I rebuilt two of the portal’s workflows end to end, overtime and travel allowances: I recovered their calculation rules from Java EE, then built them in Spring Boot and React.',
       facts: [
         { value: '2', label: 'HR workflows rebuilt', metric: true },
         { value: '>80%', label: 'Backend test coverage', metric: true },
@@ -55,8 +55,8 @@ export const workPresentation: Record<Language, Record<StudySlug, Presentation>>
   },
   fr: {
     'hr-migration': {
-      title: 'Migration de la plateforme Maaloumati',
-      contribution: 'J’ai reconstitué les règles de calcul Java EE et réimplémenté la gestion des heures supplémentaires et des indemnités de déplacement avec Spring Boot et React.',
+      title: 'Portail RH Maaloumati',
+      contribution: 'J’ai refait deux processus du portail de bout en bout, les heures supplémentaires et les indemnités de déplacement : reconstitution de leurs règles de calcul Java EE, puis développement en Spring Boot et React.',
       facts: [
         { value: '2', label: 'Processus RH reconstruits', metric: true },
         { value: '>80 %', label: 'Couverture des tests backend', metric: true },

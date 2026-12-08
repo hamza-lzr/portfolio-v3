@@ -1,6 +1,6 @@
 /* ==========================================================================
    v3: a two-ink print portfolio on graphite.
-   Grey ink leads; red ink marks what is current, recovered or hovered.
+   Grey ink for the context; red ink only for my own contribution (and the UI chrome: focus, progress, links).
    Archivo for everything, wide and heavy for display; Geist Mono only for small labels.
    The v2 tokens are re-pointed here so the nav, footer and case studies print in the same inks.
    ========================================================================== */
@@ -314,7 +314,8 @@
   list-style: none;
 }
 
-.v3-chips li {
+.v3-chips li > * {
+  display: block;
   font-size: 13px;
   padding: 4px 9px;
   border-radius: 5px;
@@ -353,7 +354,7 @@
 
 .v3-roles li {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) auto;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 10rem;
   gap: 8px 28px;
   padding: 20px 0;
   border-bottom: 1px solid var(--v3-line);
@@ -375,6 +376,7 @@
 }
 
 .v3-roles .v3-when {
+  justify-self: end;
   font-family: var(--font-mono);
   font-size: 13px;
   color: var(--v3-muted);
@@ -442,7 +444,7 @@
 }
 
 .v3-ledger .v3-hl {
-  background: rgba(255, 59, 48, 0.08);
+  background: rgba(236, 236, 236, 0.06);
 }
 
 .v3-ledger thead .v3-hl {
@@ -450,7 +452,7 @@
 }
 
 .v3-ledger .v3-hl i {
-  background: var(--v3-red);
+  background: var(--v3-ink);
 }
 
 .v3-also {
@@ -620,7 +622,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .v3-roles li > p:not(.v3-when) {
+  .v3-roles .v3-role-text {
     grid-column: 1 / -1;
     grid-row: 2;
   }
@@ -1073,4 +1075,135 @@ html:has(.v3-sheet[open]) {
 /* The plates answer clicks and hovers: a printer's crosshair over the art. */
 .v3-art canvas {
   cursor: crosshair;
+}
+
+/* ==========================================================================
+   Text that points at the drawings: proof points and chips bring their part of the plate forward,
+   role rows find their stretch of the seismograph, ledger rows find their tools in the schema.
+   ========================================================================== */
+.v3-key {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted rgba(236, 236, 236, 0.3);
+  text-underline-offset: 5px;
+  transition: text-decoration-color 0.2s, background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.v3-key:hover,
+.v3-key[aria-pressed="true"] {
+  text-decoration-color: var(--v3-ink);
+}
+
+.v3-chips .v3-key {
+  text-decoration: none;
+}
+
+.v3-chips .v3-key:hover {
+  background: rgba(236, 236, 236, 0.16);
+  color: var(--v3-ink);
+}
+
+.v3-chips .v3-key[aria-pressed="true"] {
+  color: var(--v3-ink);
+  box-shadow: inset 0 0 0 1px var(--v3-red);
+}
+
+.v3-proof li:has(.v3-key[aria-pressed="true"])::before {
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.3);
+}
+
+.v3-roles li {
+  transition: background-color 0.2s;
+}
+
+.v3-roles li:hover,
+.v3-roles li:focus-within,
+.v3-roles li.v3-lit {
+  background: rgba(236, 236, 236, 0.035);
+}
+
+.v3-roles li.v3-lit .v3-when,
+.v3-roles li:hover .v3-when {
+  color: var(--v3-ink);
+}
+
+.v3-role-text {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.v3-to-plate {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--v3-muted);
+  text-decoration: underline;
+  text-decoration-color: rgba(236, 236, 236, 0.25);
+  text-underline-offset: 4px;
+}
+
+.v3-to-plate:hover,
+.v3-to-plate:focus-visible {
+  color: var(--v3-ink);
+  text-decoration-color: var(--v3-ink);
+}
+
+.v3-ledger thead a {
+  color: inherit;
+  text-decoration: underline dotted rgba(236, 236, 236, 0.3);
+  text-underline-offset: 4px;
+}
+
+.v3-ledger thead a:hover {
+  color: var(--v3-ink);
+  text-decoration-color: var(--v3-ink);
+}
+
+.v3-ledger tbody tr:hover > *,
+.v3-ledger tbody tr.v3-lit > * {
+  background-color: rgba(236, 236, 236, 0.04);
+}
+
+.v3-seis canvas,
+.v3-schema canvas {
+  cursor: default;
+}
+
+/* The ink thread: one fixed canvas over the page; it draws only in the left margin and the contact signature. */
+.v3-thread {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* Section titles print in as they scroll into view: a grey offset pass settles into register. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .v3-band h2 {
+      animation: v3-title-print linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+
+@keyframes v3-title-print {
+  from {
+    clip-path: inset(-0.3em 100% -0.3em -0.3em);
+    text-shadow: 0.12em 0.06em 0 rgba(185, 189, 198, 0.6);
+  }
+  55% {
+    clip-path: inset(-0.3em -0.3em -0.3em -0.3em);
+    text-shadow: 0.06em 0.03em 0 rgba(185, 189, 198, 0.45);
+  }
+  to {
+    clip-path: inset(-0.3em -0.3em -0.3em -0.3em);
+    text-shadow: 0 0 0 rgba(185, 189, 198, 0);
+  }
 }

@@ -21,10 +21,10 @@ export const studies: Record<Language, Record<StudySlug, Study>> = {
   en: {
     'hr-migration': {
       company: 'Barid Al-Maghrib · via VOID Agency',
-      title: 'Maaloumati platform migration',
+      title: 'Maaloumati employee portal',
       role: 'Final-year full-stack internship · February–July 2026',
-      lead: 'I recovered calculation and approval rules from a Java EE application, then rebuilt overtime and travel-allowance workflows in Spring Boot and React.',
-      proof: ['2 HR workflows', '>80% backend test coverage', 'Oracle database retained'],
+      lead: 'Maaloumati is Barid Al-Maghrib’s employee management portal. I rebuilt two of its workflows end to end, overtime and travel allowances: I recovered their calculation and approval rules from the Java EE application, then built them in Spring Boot and React.',
+      proof: ['2 workflows, end to end', '>80% backend test coverage', 'Oracle database retained'],
       architecture: {
         title: 'Logical architecture',
         nodes: [
@@ -128,10 +128,10 @@ export const studies: Record<Language, Record<StudySlug, Study>> = {
   fr: {
     'hr-migration': {
       company: 'Barid Al-Maghrib · via VOID Agency',
-      title: 'Migration de la plateforme Maaloumati',
+      title: 'Portail RH Maaloumati',
       role: 'Stage de fin d’études full-stack · Février–juillet 2026',
-      lead: 'J’ai reconstitué les règles de calcul et de validation d’une application Java EE, puis développé les heures supplémentaires et indemnités de déplacement en Spring Boot et React.',
-      proof: ['2 processus RH', '>80 % de couverture backend', 'Base Oracle conservée'],
+      lead: 'Maaloumati est le portail de gestion du personnel de Barid Al-Maghrib. J’en ai refait deux processus de bout en bout, les heures supplémentaires et les indemnités de déplacement : reconstitution de leurs règles de calcul et de validation dans l’application Java EE, puis développement en Spring Boot et React.',
+      proof: ['2 processus, de bout en bout', '>80 % de couverture backend', 'Base Oracle conservée'],
       architecture: {
         title: 'Architecture logique',
         nodes: [

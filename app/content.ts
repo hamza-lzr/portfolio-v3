@@ -241,7 +241,7 @@ export const contentEn: PortfolioContent = {
         "company": "VOID Agency",
         "location": "Casablanca",
         "dates": "Feb 2026 – Jul 2026",
-        "headline": "Modernized overtime and travel-allowance workflows for Barid Al-Maghrib.",
+        "headline": "Rebuilt two workflows of Barid Al-Maghrib’s employee portal end to end.",
         "achievements": [
           "Recovered calculation and approval rules from the Java EE code.",
           "Built Spring Boot APIs and React screens, retaining the Oracle database.",
@@ -314,14 +314,14 @@ export const contentEn: PortfolioContent = {
     "items": [
       {
         "slug": "hr-migration",
-        "name": "Maaloumati platform migration",
+        "name": "Maaloumati employee portal",
         "company": "VOID Agency",
         "companyLogo": "void",
         "client": "Barid Al-Maghrib",
-        "description": "Recovered Java EE business rules and rebuilt overtime and travel-allowance workflows in Spring Boot and React.",
-        "problem": "Calculation and approval rules were embedded in the existing Java EE application.",
-        "contribution": "I recovered calculation and approval rules, built the APIs and React screens, retained Oracle, and wrote automated tests.",
-        "outcome": "Modernized overtime and travel allowance workflows, with over 80% backend test coverage.",
+        "description": "Rebuilt two workflows of Barid Al-Maghrib’s employee portal end to end, overtime and travel allowances, from their Java EE rules to Spring Boot and React.",
+        "problem": "The portal’s calculation and approval rules were embedded in its Java EE application.",
+        "contribution": "For the overtime and travel-allowance workflows, I recovered the calculation and approval rules, built the APIs and React screens, kept the Oracle database, and wrote automated tests.",
+        "outcome": "Two workflows modernized end to end, with over 80% backend test coverage.",
         "technologies": [
           "Java Spring Boot",
           "React",
@@ -582,7 +582,7 @@ export const contentFr: PortfolioContent = {
         "company": "VOID Agency",
         "location": "Casablanca",
         "dates": "Fév 2026 – Juil 2026",
-        "headline": "Migration des heures supplémentaires et indemnités de déplacement pour Barid Al-Maghrib.",
+        "headline": "Refonte de bout en bout de deux processus du portail RH de Barid Al-Maghrib.",
         "achievements": [
           "Reconstitution des règles de calcul et de validation à partir du code Java EE.",
           "Développement des API Spring Boot et des écrans React, en conservant Oracle.",
@@ -655,14 +655,14 @@ export const contentFr: PortfolioContent = {
     "items": [
       {
         "slug": "hr-migration",
-        "name": "Migration de la plateforme Maaloumati",
+        "name": "Portail RH Maaloumati",
         "company": "VOID Agency",
         "companyLogo": "void",
         "client": "Barid Al-Maghrib",
-        "description": "Reconstitution des règles Java EE et réimplémentation de la gestion des heures supplémentaires et des indemnités de déplacement avec Spring Boot et React.",
-        "problem": "Les règles de calcul et de validation étaient intégrées à l’application Java EE.",
-        "contribution": "J’ai reconstitué les règles de calcul et de validation, développé les API et les écrans React, conservé Oracle et écrit les tests.",
-        "outcome": "La migration a modernisé la gestion des heures supplémentaires et des indemnités de déplacement, avec plus de 80 % de couverture des tests backend.",
+        "description": "Refonte de bout en bout de deux processus du portail RH de Barid Al-Maghrib, les heures supplémentaires et les indemnités de déplacement, des règles Java EE à Spring Boot et React.",
+        "problem": "Les règles de calcul et de validation du portail étaient intégrées à son application Java EE.",
+        "contribution": "Pour les heures supplémentaires et les indemnités de déplacement, j’ai reconstitué les règles de calcul et de validation, développé les API et les écrans React, conservé la base Oracle et écrit les tests.",
+        "outcome": "Deux processus modernisés de bout en bout, avec plus de 80 % de couverture des tests backend.",
         "technologies": [
           "Java Spring Boot",
           "React",

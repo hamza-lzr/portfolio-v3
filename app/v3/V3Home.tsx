@@ -6,12 +6,24 @@ import { publication, writingContent } from "../writing-content";
 import { CopyButton } from "../components/CopyButton";
 import { Footer } from "../components/Footer";
 import { LanguageRedirect } from "../components/LanguageRedirect";
-import { ledger, ledgerColumns, v3Copy, type PlateId } from "./copy";
+import { ledger, ledgerColumns, plateAnchor, v3Copy, type PlateId, type Tag } from "./copy";
+import { InkThread } from "./InkThread";
 import { Sketch } from "./Sketch";
 import { V3Header } from "./V3Header";
+import { V3Links } from "./V3Links";
 import type { SketchName } from "./sketches";
 
 const plateSketch: Record<PlateId, SketchName> = { manar: "orderBook", migration: "migration", badges: "access", portal: "lifecycle" };
+
+/** A proof point or chip with a key is a toggle that brings its part of the plate forward (see V3Links). */
+function Key({ tag }: { tag: Tag }) {
+  if (!tag.key) return <span>{tag.label}</span>;
+  return (
+    <button type="button" className="v3-key" data-key={tag.key} aria-pressed="false">
+      {tag.label}
+    </button>
+  );
+}
 
 export function V3Home({ lang }: { lang: Language }) {
   const content = lang === "fr" ? contentFr : contentEn;
@@ -20,11 +32,14 @@ export function V3Home({ lang }: { lang: Language }) {
   const w = writingContent[lang];
   const altHref = lang === "fr" ? "/" : "/fr";
   const [first, last] = personalInfo.name.split(" ");
+  const anchorOf = (id: PlateId) => plateAnchor(c.plates.find(pl => pl.id === id)!);
 
   return (
     <div id="top" className="v3">
       <LanguageRedirect lang={lang} />
       <V3Header lang={lang} anchorBase="" altHref={altHref} />
+      <V3Links />
+      <InkThread name={personalInfo.name} />
       <main id="content" tabIndex={-1}>
         <section className="v3-hero" aria-labelledby="hero-name">
           <Sketch name="hero" lang={lang} />
@@ -55,7 +70,7 @@ export function V3Home({ lang }: { lang: Language }) {
             <p className="v3-lead">{c.work.lead}</p>
             <div className="v3-plates">
               {c.plates.map(plate => (
-                <article className="v3-plate" key={plate.id} id={plate.slug ? `project-${plate.slug}` : undefined} aria-labelledby={`plate-${plate.id}`}>
+                <article className="v3-plate" key={plate.id} id={plateAnchor(plate)} data-plate={plate.id} aria-labelledby={`plate-${plate.id}`}>
                   <figure className="v3-frame">
                     <div className="v3-art">
                       <Sketch name={plateSketch[plate.id]} lang={lang} />
@@ -67,10 +82,10 @@ export function V3Home({ lang }: { lang: Language }) {
                     <h3 id={`plate-${plate.id}`}>{plate.name}</h3>
                     <p>{plate.description}</p>
                     <ul className="v3-proof">
-                      {plate.proof.map(item => <li key={item}>{item}</li>)}
+                      {plate.proof.map(item => <li key={item.label}><Key tag={item} /></li>)}
                     </ul>
                     <ul className="v3-chips" aria-label="Stack">
-                      {plate.tools.map(tool => <li key={tool}>{tool}</li>)}
+                      {plate.tools.map(tool => <li key={tool.label}><Key tag={tool} /></li>)}
                     </ul>
                     {plate.slug && (
                       <a className="v3-more" href={`/${lang}/work/${plate.slug}`}>
@@ -92,13 +107,19 @@ export function V3Home({ lang }: { lang: Language }) {
               <Sketch name="seismograph" lang={lang} />
             </div>
             <ol className="v3-roles">
-              {c.roles.map(role => (
-                <li key={role.org + role.dates} className={role.current ? "v3-current" : undefined}>
+              {c.roles.map((role, i) => (
+                <li key={role.org + role.dates} className={role.current ? "v3-current" : undefined} data-role={i}>
                   <div>
                     <h3>{role.role}</h3>
                     <p className="v3-org">{role.org}</p>
                   </div>
-                  <p>{role.text}</p>
+                  <div className="v3-role-text">
+                    <p>{role.text}</p>
+                    <a className="v3-to-plate" href={`#${anchorOf(role.plate)}`}>
+                      {c.experience.toPlate}
+                      <span className="v3-sr">: {c.plates.find(pl => pl.id === role.plate)!.name}</span> <span aria-hidden="true">↑</span>
+                    </a>
+                  </div>
                   <p className="v3-when">{role.dates}</p>
                 </li>
               ))}
@@ -123,13 +144,15 @@ export function V3Home({ lang }: { lang: Language }) {
                       <tr>
                         <th scope="col">{c.stack.tool}</th>
                         {ledgerColumns.map((col, i) => (
-                          <th scope="col" key={col} data-col={i}>{col}</th>
+                          <th scope="col" key={col} data-col={i}>
+                            <a href={`#${plateAnchor(c.plates[i])}`}>{col}</a>
+                          </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {ledger.map(([tool, used]) => (
-                        <tr key={tool}>
+                      {ledger.map(([tool, used], row) => (
+                        <tr key={tool} data-row={row}>
                           <th scope="row">{tool}</th>
                           {used.map((u, i) => (
                             <td key={ledgerColumns[i]} data-col={i}>
