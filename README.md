@@ -1,30 +1,32 @@
-# Hamza Lazaar — Portfolio v2
+# Hamza Lazaar — Portfolio v3
 
-An alternative design of [the portfolio](https://github.com/hamza-lzr/portfolio): same content, new look. The design follows `DESIGN.md`: a near-black canvas, one coral accent, Inter and Geist Mono, hairline "keycap" cards, and neutral light-gray buttons.
+The third design of [the portfolio](https://github.com/hamza-lzr/portfolio), after [v2](https://github.com/hamza-lzr/portfolio-v2): same content, printed as a two-ink art book on graphite. Grey ink leads; red ink marks what is current, recovered or hovered.
 
 ## What's inside
 
-- **Command menu.** The hero shows a working command palette, and <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> opens it anywhere as a modal (it is also the mobile menu). It searches case studies, sections and actions: copy the email, download a CV, open the badges demo, switch language.
-- **Bilingual.** English at `/`, French at `/fr`, case studies at `/en/work/<slug>` and `/fr/work/<slug>`. Same routes and language handling as v1 (`?lang=` links, remembered choice, browser language).
-- **Case studies** with a system diagram, the request workflow, contribution, architecture layers and verification notes.
-- **Live demo** of the airport badge application in `public/demos/badges/` (fictitious data).
-- **SEO:** sitemap, robots.txt, hreflang alternates and a 1200×630 preview image.
+- **Generative plates (p5.js).** Every visual is drawn from what it describes:
+  - the hero prints the name in grey and red ink particles over a running candle tape;
+  - Manar is an order book, Maaloumati the Java EE tangle rebuilt as ordered flows on the same Oracle base, the airport badges project a set of access rings, and the client portal a request lifecycle behind a JWT check;
+  - experience is a seismograph at true time scale, the stack a live schema tied to its table, and contact sits over a halftone sea.
+- **Recruiter first.** All text is real HTML (the hero name is an `h1` the particles print over), CVs download in the page's language, and every project links to its case study.
+- **Light on the page.** p5 loads on demand, each sketch pauses off screen and rebuilds on resize, and reduced motion gets still frames.
+- **Bilingual.** English at `/`, French at `/fr`, case studies at `/en/work/<slug>` and `/fr/work/<slug>`.
+- **Kept from v2:** the nav and ⌘K command menu, the footer, the case studies and the badges demo, re-pointed to the graphite and red tokens.
 
-## Content
+## Where things are
 
-The copy is shared with v1. These files are copied from that repository unchanged:
-
-- `app/content.ts` — homepage copy (EN/FR)
-- `app/work-content.ts`, `app/work-presentation.ts` — case studies
-- `app/writing-content.ts` — the published article
-
-Labels that only exist in this design (command menu, eyebrows…) live in `app/ui.ts`.
+- `app/v3/V3Home.tsx` — the homepage
+- `app/v3/sketches.ts` — the p5 sketches; `app/v3/Sketch.tsx` mounts them
+- `app/v3/copy.ts` — v3 homepage copy (EN/FR)
+- `app/v3/v3.css` — v3 styles and the token overrides
+- `app/content.ts`, `app/work-content.ts`, `app/writing-content.ts` — content shared with v1 and v2
+- `scripts/cv/build.py` — generates the CVs in `public/cv/`
 
 ## Stack
 
-Next.js (App Router) · React · TypeScript · plain CSS with design tokens (`app/globals.css`) · lucide-react · deployed on Vercel
+Next.js (App Router) · React · TypeScript · p5.js · plain CSS · deployed on Vercel
 
-Fonts are self-hosted through `next/font`: Inter (variable with the optical-size axis, so headings use Inter Display; Latin subset, in `app/fonts/` with its OFL license) and Geist Mono (from the `geist` package).
+Fonts are self-hosted: Archivo (variable, width and weight axes, Latin subset, OFL, in `app/fonts/`) and Geist Mono (from the `geist` package).
 
 ## Running locally
 
