@@ -1,29 +1,16 @@
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import type { Language } from "../content";
 import { contentEn, contentFr } from "../content";
-import { cvFiles } from "../ui";
 import { publication, writingContent } from "../writing-content";
-import { CopyButton } from "../components/CopyButton";
-import { Footer } from "../components/Footer";
 import { LanguageRedirect } from "../components/LanguageRedirect";
-import { ledger, ledgerColumns, plateAnchor, v3Copy, type PlateId, type Tag } from "./copy";
+import { ledger, ledgerColumns, plateAnchor, plateSketch, v3Copy, type PlateId } from "./copy";
+import { Key } from "./Key";
 import { InkThread } from "./InkThread";
 import { Sketch } from "./Sketch";
+import { V3Contact } from "./V3Contact";
+import { V3Footer } from "./V3Footer";
 import { V3Header } from "./V3Header";
 import { V3Links } from "./V3Links";
-import type { SketchName } from "./sketches";
-
-const plateSketch: Record<PlateId, SketchName> = { manar: "orderBook", migration: "migration", badges: "access", portal: "lifecycle" };
-
-/** A proof point or chip with a key is a toggle that brings its part of the plate forward (see V3Links). */
-function Key({ tag }: { tag: Tag }) {
-  if (!tag.key) return <span>{tag.label}</span>;
-  return (
-    <button type="button" className="v3-key" data-key={tag.key} aria-pressed="false">
-      {tag.label}
-    </button>
-  );
-}
 
 export function V3Home({ lang }: { lang: Language }) {
   const content = lang === "fr" ? contentFr : contentEn;
@@ -206,39 +193,9 @@ export function V3Home({ lang }: { lang: Language }) {
           </div>
         </section>
 
-        <section className="v3-band v3-contact" id="contact" aria-labelledby="contact-title">
-          <Sketch name="sea" lang={lang} />
-          <div className="v3-in">
-            <h2 id="contact-title">{c.contact.title}</h2>
-            <p className="v3-lead">{c.contact.lead}</p>
-            <div className="v3-mail">
-              <a href={`mailto:${personalInfo.email}`}>{personalInfo.email}</a>
-              <CopyButton value={personalInfo.email} label={c.contact.copy} copiedLabel={c.contact.copied} className="v3-btn" />
-            </div>
-            <div className="v3-cvs">
-              <a className="v3-cv" href={cvFiles[lang].java} download>
-                <span>
-                  {c.contact.cvJava}
-                  <small>{c.contact.cvFormat}</small>
-                </span>
-                <ArrowDown size={18} aria-hidden="true" />
-              </a>
-              <a className="v3-cv" href={cvFiles[lang].consulting} download>
-                <span>
-                  {c.contact.cvConsulting}
-                  <small>{c.contact.cvFormat}</small>
-                </span>
-                <ArrowDown size={18} aria-hidden="true" />
-              </a>
-            </div>
-            <div className="v3-cta">
-              <a className="v3-btn" href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
-              <a className="v3-btn" href={personalInfo.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-            </div>
-          </div>
-        </section>
+        <V3Contact lang={lang} content={content} />
       </main>
-      <Footer lang={lang} content={content} />
+      <V3Footer lang={lang} content={content} />
     </div>
   );
 }

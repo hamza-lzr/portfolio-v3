@@ -7,22 +7,7 @@ import { rememberLanguage } from "../lib/language";
 import { homePath } from "../lib/paths";
 import { cvFiles } from "../ui";
 import { sectionIds, v3Copy, type SectionId } from "./copy";
-
-/** A printer's registration mark: grey and red copies that slide into register on hover. */
-function RegistrationMark() {
-  const mark = (
-    <>
-      <circle cx="9" cy="9" r="5" />
-      <path d="M9 1.5v15M1.5 9h15" />
-    </>
-  );
-  return (
-    <svg className="v3-mark" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-      <g className="v3-mark-grey">{mark}</g>
-      <g className="v3-mark-red">{mark}</g>
-    </svg>
-  );
-}
+import { RegistrationMark } from "./Mark";
 
 /**
  * The v3 header: a sticky graphite bar with a red ink line that fills as the page scrolls.

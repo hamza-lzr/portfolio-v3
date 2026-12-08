@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { contentEn } from "../content";
 import { CommandPalette } from "./CommandPalette";
-import { Footer } from "./Footer";
+import { V3Footer } from "../v3/V3Footer";
 import { HeroArt } from "./HeroArt";
 import { Horizon } from "./Horizon";
 import { V3Header } from "../v3/V3Header";
@@ -39,7 +39,7 @@ export function NotFoundView() {
           </div>
         </section>
       </main>
-      <Footer lang="en" content={contentEn} />
+      <V3Footer lang="en" content={contentEn} />
     </div>
   );
 }

@@ -25,6 +25,9 @@ export interface Plate {
   caption: string;
 }
 
+/** The p5 sketch that prints each plate (see sketches.ts). */
+export const plateSketch = { manar: "orderBook", migration: "migration", badges: "access", portal: "lifecycle" } as const;
+
 /** The anchor of a plate on the homepage (case studies link back to it). */
 export const plateAnchor = (plate: Pick<Plate, "id" | "slug">) => `project-${plate.slug ?? plate.id}`;
 
@@ -67,6 +70,7 @@ export interface V3Copy {
   about: { title: string; text: string; facts: [string, string][] };
   writing: { title: string; meta: string; read: string };
   contact: { title: string; lead: string; copy: string; copied: string; cvJava: string; cvConsulting: string; cvFormat: string };
+  study: { back: string; facts: string; screens: string; note: string; next: string; more: string; source: string };
 }
 
 const tag = (label: string, key?: string): Tag => ({ label, key });
@@ -192,6 +196,15 @@ const en: V3Copy = {
     cvConsulting: "Techno-functional consulting",
     cvFormat: "Resume · PDF · English",
   },
+  study: {
+    back: "Back to work",
+    facts: "At a glance",
+    screens: "Screens",
+    note: "Note",
+    next: "Next case study",
+    more: "More case studies",
+    source: "Source code",
+  },
 };
 
 const fr: V3Copy = {
@@ -295,6 +308,15 @@ const fr: V3Copy = {
     cvJava: "Développement / Java",
     cvConsulting: "Conseil technico-fonctionnel",
     cvFormat: "CV · PDF · français",
+  },
+  study: {
+    back: "Retour aux projets",
+    facts: "En bref",
+    screens: "Écrans",
+    note: "À noter",
+    next: "Étude de cas suivante",
+    more: "Autres études de cas",
+    source: "Code source",
   },
 };
 
